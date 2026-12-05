@@ -78,6 +78,12 @@ class Database:
         r = self._conn.execute("SELECT * FROM scenes WHERE id=?", (scene_id,)).fetchone()
         return self._row_to_scene(r) if r else None
 
+    def delete_scene(self, scene_id: int) -> bool:
+        """Delete one scene and its detections; return whether it existed."""
+        with self._conn:
+            cur = self._conn.execute("DELETE FROM scenes WHERE id=?", (int(scene_id),))
+        return cur.rowcount > 0
+
     def _row_to_scene(self, row):
         rows = self._conn.execute("SELECT * FROM detections WHERE scene_id=? ORDER BY id", (row["id"],))
         dets = [Detection(r["class_id"], r["class_name"], r["confidence"],

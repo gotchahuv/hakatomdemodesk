@@ -23,6 +23,12 @@ class SettingsPage(QWidget):
         form = QFormLayout(card)
         form.setContentsMargins(24, 24, 24, 24)
         form.setSpacing(20)
+        self.theme = QComboBox()
+        self.theme.addItem("Системная", "system")
+        self.theme.addItem("Светлая", "light")
+        self.theme.addItem("Тёмная", "dark")
+        self.theme.setCurrentIndex(max(0, self.theme.findData(settings.theme)))
+        form.addRow("Тема оформления", self.theme)
         self.mode = QComboBox()
         self.mode.addItem("Демонстрационный адаптер", "demo")
         self.mode.addItem("Реальная модель — ещё не подключена", "real")
@@ -53,7 +59,7 @@ class SettingsPage(QWidget):
         root.addStretch()
 
     def save(self):
-        s = Settings(self.threshold.value(), self.mode.currentData(), self.scenario.currentData())
+        s = Settings(self.threshold.value(), self.mode.currentData(), self.scenario.currentData(), self.theme.currentData())
         try:
             self.store.save(s)
         except Exception as exc:

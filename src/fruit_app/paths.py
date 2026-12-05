@@ -38,3 +38,9 @@ def logs_dir() -> Path:
     p = app_data_dir() / "logs"
     p.mkdir(parents=True, exist_ok=True)
     return p
+
+
+def asset_path(name: str) -> Path:
+    """Resolve a bundled UI asset in source runs and PyInstaller builds."""
+    bundle_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[2]))
+    return bundle_root / "assets" / name

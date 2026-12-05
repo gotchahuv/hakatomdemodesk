@@ -1,5 +1,6 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem, QSplitter
+from pathlib import Path
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem, QSplitter, QMessageBox
 from ..common import label, button, error, export_dialog
 from ..image_view import ImageCanvas
 from ...models import RUSSIAN_CLASSES
@@ -21,6 +22,9 @@ class HistoryPage(QWidget):
         row.addWidget(button("Обновить", self.refresh))
         self.export_btn = button("Экспорт выбранной", self.export_selected)
         row.addWidget(self.export_btn)
+        self.delete_btn = button("Удалить запись", self.delete_selected)
+        self.delete_btn.setEnabled(False)
+        row.addWidget(self.delete_btn)
         self.all_btn = button("Экспорт всей истории", self.export_all)
         row.addWidget(self.all_btn)
         row.addStretch()
@@ -64,6 +68,7 @@ class HistoryPage(QWidget):
         self.scene = None
         self.canvas.clear_all()
         self.export_btn.setEnabled(False)
+        self.delete_btn.setEnabled(False)
         self.details.setText("Выберите запись, чтобы посмотреть результат.")
         if current is None:
             return
@@ -80,12 +85,38 @@ class HistoryPage(QWidget):
             self.details.setText(f"{state}\n{counts}\nАдаптер: {s.model_identifier}  ·  порог {s.confidence_threshold:.0%}  ·  {s.image_width} × {s.image_height} px" +
                                  ("\nКопия изображения не найдена. Числовые результаты доступны." if not image_ok else ""))
             self.export_btn.setEnabled(True)
+            self.delete_btn.setEnabled(True)
         except Exception as exc:
             error(self, str(exc))
 
     def export_selected(self):
         if self.scene:
             export_dialog(self, [self.scene])
+
+    def delete_selected(self):
+        if self.scene is None:
+            return
+        scene = self.scene
+        answer = QMessageBox.question(
+            self,
+            "Удалить запись истории?",
+            f"Запись №{scene.id:03} и её копия изображения будут удалены без возможности восстановления.",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            if not self.db.delete_scene(scene.id):
+                raise RuntimeError("Запись уже удалена или не найдена.")
+            image_path = Path(scene.image_path)
+            from ...paths import images_dir
+            if image_path.parent.resolve() == images_dir().resolve():
+                image_path.unlink(missing_ok=True)
+            self.scene = None
+            self.refresh()
+        except Exception as exc:
+            error(self, str(exc))
 
     def export_all(self):
         try:

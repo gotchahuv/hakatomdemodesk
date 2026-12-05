@@ -11,10 +11,11 @@ class Settings:
     confidence_threshold: float = .25
     detector_mode: str = "demo"
     demo_scenario: str = "few"
+    theme: str = "system"
 
     def validate(self):
         validate_threshold(self.confidence_threshold)
-        if self.detector_mode not in ("demo", "real") or self.demo_scenario not in ("few", "none", "error"):
+        if self.detector_mode not in ("demo", "real") or self.demo_scenario not in ("few", "none", "error") or self.theme not in ("system", "light", "dark"):
             raise ValueError("Неизвестный режим или сценарий.")
 
 
@@ -28,7 +29,7 @@ class SettingsStore:
             return Settings()
         try:
             d = json.loads(self.path.read_text(encoding="utf-8"))
-            s = Settings(float(d.get("confidence_threshold", .25)), d.get("detector_mode", "demo"), d.get("demo_scenario", "few"))
+            s = Settings(float(d.get("confidence_threshold", .25)), d.get("detector_mode", "demo"), d.get("demo_scenario", "few"), d.get("theme", "system"))
             s.validate()
             return s
         except Exception:

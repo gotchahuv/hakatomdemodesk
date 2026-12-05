@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from datetime import datetime
 from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QListWidget, QFileDialog, QComboBox, QProgressBar, QSplitter
+from PySide6.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QFrame, QListWidget, QFileDialog, QComboBox, QProgressBar, QSplitter, QSizePolicy
 from PySide6.QtCore import Qt
 from ...detector.factory import create_detector
 from ...models import COMPETITION_CLASSES, RUSSIAN_CLASSES
@@ -73,6 +73,10 @@ class RecognitionPage(QWidget):
         right.addLayout(grid)
         self.objects = QListWidget()
         self.objects.setAccessibleName("Список объектов")
+        self.objects.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.objects.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.objects.setMinimumHeight(44)
+        self.objects.setMaximumHeight(220)
         right.addWidget(self.objects, 1)
         self.details = label("Результатов пока нет", "muted")
         right.addWidget(self.details)
@@ -189,6 +193,10 @@ class RecognitionPage(QWidget):
             self.objects.addItem(f"{i:02}   {RUSSIAN_CLASSES[d.class_id]}\n       {d.class_name}  ·  {d.confidence:.0%}")
         if not result.detections:
             self.objects.addItem("Объекты не обнаружены")
+        # Keep short results compact; longer lists remain scrollable.
+        visible_rows = min(self.objects.count(), 5)
+        row_height = max(self.objects.sizeHintForRow(0), self.fontMetrics().height() * 2 + 12)
+        self.objects.setFixedHeight(min(220, visible_rows * row_height + 2 * self.objects.frameWidth()))
         self.details.setText(f"{'Демо' if result.is_demo else 'Модель'}: {result.model_identifier}\n"
                              f"{result.image_width} × {result.image_height} px  ·  порог {self._threshold:.0%}")
         self.status.setText("Условный результат готов. Его можно сохранить или экспортировать." if result.is_demo else "Результат готов.")
